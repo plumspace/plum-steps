@@ -1,0 +1,13 @@
+node_modules/
+dist/
+playwright-report/
+test-results/
+video-results/
+coverage/
+*.log
+*.local
+*.plum
+.env*
+.DS_Store
+Thumbs.db
+.impeccable/
