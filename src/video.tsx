@@ -13,7 +13,9 @@ export function ImportDialog({
   recorded,
   add,
   capture,
+  direct = false,
 }: {
+  direct?: boolean;
   capture: (v: boolean) => void;
   choose: () => void;
   recorded: (video: File) => void;
@@ -36,6 +38,10 @@ export function ImportDialog({
   );
   function cancel() {
     controller.current?.abort();
+    setStatus('ready');
+    setSeconds(0);
+    setErr('');
+    capture(false);
     close();
   }
   async function start() {
@@ -110,6 +116,13 @@ export function ImportDialog({
     }
   }
   const active = status !== 'ready';
+  if (direct && !active && !err)
+    return canRecord ? (
+      <button className="record-start" onClick={start}>
+        <span />
+        {t('Record screen', '화면 녹화')}
+      </button>
+    ) : null;
   return (
     <Dialog
       title={

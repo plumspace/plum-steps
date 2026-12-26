@@ -4,10 +4,12 @@ import {
   FilePlus2,
   ImagePlus,
   Pencil,
+  CircleHelp,
+  Languages,
+  ArrowLeft,
   Play,
   Redo2,
   Undo2,
-  Upload,
   X,
 } from 'lucide-react';
 import {
@@ -29,7 +31,7 @@ import { Stage, type Mode } from './Stage.tsx';
 import { Rail, Inspector } from './editor.tsx';
 import { Dialog, Progress, Icon, say, Help, Preview, ExportDialog, errorText } from './ui.tsx';
 import { ImportDialog, VideoDialog } from './video.tsx';
-import logo from './assets/logo.svg';
+import { Start, Wordmark } from './Start.tsx';
 
 type Modal = 'import' | 'new' | 'help' | 'export' | 'preview' | 'video' | null;
 function language(): Lang {
@@ -52,7 +54,9 @@ export default function App() {
   const [mode, setMode] = useState<Mode>('point');
   const [expanded, setExpanded] = useState(false);
   const [modal, setModal] = useState<Modal>(null);
-  const [loading, setLoading] = useState<number | null>(0);
+  const [loading, setLoading] = useState<number | null>(null);
+  const [front, setFront] = useState(true);
+  const home = front || !step;
   const [drag, setDrag] = useState(false);
   const [notice, setNotice] = useState<{ text: string; bad: boolean } | null>(null);
   const [video, setVideo] = useState<File | null>(null);
@@ -85,7 +89,7 @@ export default function App() {
     );
   }
   function open(add: boolean) {
-    setFresh(!add || removable);
+    setFresh(!add);
     setModal(add ? 'import' : 'new');
   }
   function choose() {
@@ -94,12 +98,17 @@ export default function App() {
     el.click();
   }
   function apply(stepsIn: Step[], reset: boolean) {
+    setFront(false);
+    setExpanded(false);
     if (reset) replace({ ...blankGuide(), steps: stepsIn }, false, false);
     else edit({ ...guide, steps: [...steps, ...stepsIn] }, steps.length);
     setMode('point');
     close();
   }
-  async function importFiles(files: File[], reset = modal === 'new' || removable) {
+  async function importFiles(
+    files: File[],
+    reset = modal === 'new' || home || (modal !== 'import' && removable),
+  ) {
     if (!files.length || loading !== null || camera.current) return;
     const file = files[0];
     const doc = files.length === 1 && (/\.html?$/i.test(file.name) || file.type === 'text/html');
@@ -112,6 +121,8 @@ export default function App() {
         const opened = await openGuide(file);
         if (discard()) {
           replace(opened);
+          setFront(false);
+          setExpanded(false);
           setMode('point');
         }
         return;
@@ -127,7 +138,7 @@ export default function App() {
         setModal('video');
         return;
       }
-      if (files.some((file) => !file.type.startsWith('image/'))) throw new Error('media');
+
       setLoading(0);
       const incoming: Step[] = [];
       for (const file of files) {
@@ -142,13 +153,15 @@ export default function App() {
       setLoading(null);
     }
   }
-  async function loadExample(l: Lang) {
+  async function loadExample(l: Lang, stayHome = false) {
     close();
     if (!discard()) return;
     setLoading(0);
     try {
       const next = await example(l);
       replace(next, true);
+      setFront(stayHome);
+      setExpanded(false);
       setMode('point');
     } catch (e) {
       alert(errorText(e, l), true);
@@ -164,7 +177,7 @@ export default function App() {
     } catch {
       /* optional */
     }
-    if (sample) void loadExample(language);
+    if (sample) void loadExample(language, home);
   }
   async function replaceImage(file: File | undefined) {
     if (!file || !step) return;
@@ -223,19 +236,17 @@ export default function App() {
     );
   }
   useEffect(() => {
-    void loadExample(lang);
-  }, []);
-  useEffect(() => {
     document.documentElement.lang = lang;
-    document.title = sample
-      ? t(
-          'Plum Steps — Screen recordings to interactive guides',
-          'Plum Steps — 녹화를 클릭형 가이드로',
-        )
-      : step
-        ? displayTitle(guide.title, lang) + ' · Plum Steps'
-        : 'Plum Steps';
-  }, [lang, guide.title, !!step, sample]);
+    document.title =
+      home || sample
+        ? t(
+            'Plum Steps — Screen recordings to interactive guides',
+            'Plum Steps — 녹화를 클릭형 가이드로',
+          )
+        : step
+          ? displayTitle(guide.title, lang) + ' · Plum Steps'
+          : 'Plum Steps';
+  }, [lang, guide.title, home, sample]);
   useEffect(() => {
     if (!notice) return;
     const timer = window.setTimeout(() => setNotice(null), notice.bad ? 9000 : 3800);
@@ -274,7 +285,12 @@ export default function App() {
       void importFiles(Array.from(e.clipboardData.files));
     }
     function key(e: KeyboardEvent) {
-      if (modal || loading !== null) return;
+      if (modal || loading !== null || camera.current) return;
+      if (home && step) {
+        if (e.key === 'Escape') setFront(false);
+        if (e.key === '?') setModal('help');
+        return;
+      }
       if (e.key === 'Escape') {
         setExpanded(false);
         setDrag(false);
@@ -298,7 +314,7 @@ export default function App() {
         else history.undo();
         return;
       }
-      if (cmd || e.altKey) return;
+      if (cmd || e.altKey || e.defaultPrevented) return;
       if (e.key === 'ArrowRight') select(index + 1);
       if (e.key === 'ArrowLeft') select(index - 1);
       if (e.key === '?' && !expanded) setModal('help');
@@ -317,6 +333,9 @@ export default function App() {
     };
   });
   const add = () => open(true);
+  const toEditor = () => {
+    setFront(false);
+  };
   const guideName = displayTitle(guide.title, lang);
   return (
     <div className="app" style={{ '--ink': guide.accent } as CSSProperties}>
@@ -339,86 +358,115 @@ export default function App() {
         ref={picker}
         onChange={(e) => void importFiles(Array.from(e.target.files || []))}
       />
-      <header className="bar">
-        <h1 className="brand">
-          <img width="36" height="36" src={logo} alt="" />
-          Plum Steps
-        </h1>
-        <div className="project">
-          <label className="doc-title">
-            <span aria-hidden="true">{guideName}</span>
-            <input
-              aria-label={t('Guide title', '가이드 제목')}
-              maxLength={MAX_TITLE}
-              value={guide.title}
-              placeholder={guideName}
-              onChange={(e) => edit({ ...guide, title: e.target.value }, index, 'guide')}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur();
-              }}
-            />
-            <Pencil size={14} />
-          </label>
-          {sample && <span className="sample">{t('Example', '예제')}</span>}
-        </div>
-        <div className="history actions">
-          <Icon label={t('Undo', '실행 취소')} disabled={!history.canUndo} onClick={history.undo}>
-            <Undo2 />
-          </Icon>
-          <Icon label={t('Redo', '다시 실행')} disabled={!history.canRedo} onClick={history.redo}>
-            <Redo2 />
-          </Icon>
-        </div>
-        <div className="main-actions actions">
-          <button
-            className="new plain"
-            aria-label={t('New guide', '새 가이드')}
-            onClick={() => open(false)}
-          >
-            <FilePlus2 />
-            <span>{t('New guide', '새 가이드')}</span>
-          </button>
-          <button
-            className="secondary"
-            disabled={!step}
-            onClick={() => setModal('preview')}
-            aria-label={t('Preview', '미리 보기')}
-          >
-            <Play size={16} />
-            <span>{t('Preview', '미리 보기')}</span>
-          </button>
-          <button className="primary" disabled={!step} onClick={() => setModal('export')}>
-            <ArrowDownToLine />
-            {t('Export', '내보내기')}
-          </button>
-        </div>
-      </header>
-      <main className="studio">
-        <Rail
-          guide={guide}
+
+      {home ? (
+        <Start
           lang={lang}
-          index={index}
-          select={select}
-          add={add}
-          move={move}
           language={switchLanguage}
           help={() => setModal('help')}
-        />
-        {step ? (
-          <>
+          load={() => loadExample(lang)}
+          choose={choose}
+          resume={step ? toEditor : undefined}
+          undo={!step && history.canUndo ? history.undo : undefined}
+          redo={!step && history.canRedo ? history.redo : undefined}
+        >
+          {modal === null && loading === null && (
+            <ImportDialog
+              direct
+              lang={lang}
+              close={close}
+              choose={choose}
+              add={false}
+              capture={(v) => {
+                camera.current = v;
+              }}
+              recorded={(file) => {
+                setFresh(true);
+                setVideo(file);
+                setModal('video');
+              }}
+            />
+          )}
+        </Start>
+      ) : (
+        <>
+          <header className="bar">
+            <h1>
+              <button
+                onClick={() => {
+                  setFront(true);
+                  setExpanded(false);
+                }}
+                aria-label={t('Plum Steps start page', 'Plum Steps 시작 화면')}
+                title={t('Start page', '시작 화면')}
+              >
+                <Wordmark />
+                <ArrowLeft className="mobile-back" />
+              </button>
+            </h1>
+            <div className="project">
+              <label className="doc-title">
+                <span aria-hidden="true">{guideName}</span>
+                <input
+                  aria-label={t('Guide title', '가이드 제목')}
+                  maxLength={MAX_TITLE}
+                  value={guide.title}
+                  placeholder={guideName}
+                  onChange={(e) => edit({ ...guide, title: e.target.value }, index, 'guide')}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur();
+                  }}
+                />
+                <Pencil size={14} />
+              </label>
+              {sample && <span className="sample">{t('Example', '예제')}</span>}
+            </div>
+
+            <div className="history actions">
+              <Icon
+                label={t('Undo', '실행 취소')}
+                disabled={!history.canUndo}
+                onClick={history.undo}
+              >
+                <Undo2 />
+              </Icon>
+              <Icon
+                label={t('Redo', '다시 실행')}
+                disabled={!history.canRedo}
+                onClick={history.redo}
+              >
+                <Redo2 />
+              </Icon>
+            </div>
+
+            <div className="main-actions actions">
+              <Icon label={t('New guide', '새 가이드')} className="new" onClick={() => open(false)}>
+                <FilePlus2 />
+              </Icon>
+              <button
+                className="secondary"
+                onClick={() => setModal('preview')}
+                aria-label={t('Preview', '미리 보기')}
+              >
+                <Play size={15} />
+                <span>{t('Preview', '미리 보기')}</span>
+              </button>
+              <button className="primary" onClick={() => setModal('export')}>
+                {t('Export', '내보내기')}
+                <ArrowDownToLine />
+              </button>
+            </div>
+          </header>
+          <main className="studio">
             <Stage
               step={step}
               lang={lang}
               index={index}
-              total={steps.length}
               mode={mode}
               expanded={expanded}
-              demo={sample}
               expand={() => setExpanded(!expanded)}
               changeMode={setMode}
               change={change}
-              select={select}
-              add={add}
             />
             <Inspector
               lang={lang}
@@ -426,6 +474,7 @@ export default function App() {
               index={index}
               mode={mode}
               change={change}
+              select={select}
               color={(accent) => edit({ ...guide, accent })}
               copy={duplicate}
               remove={remove}
@@ -433,27 +482,27 @@ export default function App() {
               move={move}
               all={all}
             />
-          </>
-        ) : (
-          <section className="empty">
-            <ImagePlus size={44} />
-            <h2>{t('Start a guide', '가이드 만들기')}</h2>
-            <p>
-              {t(
-                'Drop a screen recording or screenshots here.',
-                '녹화 영상 또는 스크린샷을 여기에 놓으세요.',
-              )}
-            </p>
-            <button className="primary" onClick={add}>
-              <Upload />
-              {t('Choose files', '파일 선택')}
+            <Rail guide={guide} lang={lang} index={index} select={select} add={add} move={move} />
+          </main>
+          <footer className="edit-foot">
+            <button className="lang" onClick={switchLanguage}>
+              <Languages size={15} />
+              {t('한국어', 'English')}
             </button>
-            <button className="link" onClick={() => loadExample(lang)}>
-              {t('Open example', '예제 열기')}
+            <span>
+              {dirty
+                ? t('Download HTML to save your edits', 'HTML을 내려받으면 편집 내용이 저장돼요.')
+                : sample
+                  ? t('Editing the example', '예제 편집 중')
+                  : t('Working locally', '이 기기에서 작업 중')}
+            </span>
+            <button onClick={() => setModal('help')}>
+              <CircleHelp size={15} />
+              {t('Help', '사용법')}
             </button>
-          </section>
-        )}
-      </main>
+          </footer>
+        </>
+      )}
       {drag && (
         <div className="drop-shade">
           <ImagePlus size={38} />

@@ -113,8 +113,8 @@ export function Palette({
 }) {
   const names =
     lang === 'ko'
-      ? ['보라', '파랑', '청록', '장미', '주황', '검정']
-      : ['Plum', 'Blue', 'Teal', 'Rose', 'Orange', 'Ink'];
+      ? ['주홍', '파랑', '청록', '장미', '보라', '검정', '황토']
+      : ['Vermilion', 'Blue', 'Teal', 'Rose', 'Plum', 'Ink', 'Ochre'];
   return (
     <div className="palette">
       {colors.map((color, i) => (
@@ -140,6 +140,19 @@ export function Preview({
   fail,
 }: { guide: Guide; fail: (e: unknown) => void } & Common) {
   const [src, setSrc] = useState('');
+  const preview = useRef<HTMLIFrameElement>(null);
+  useEffect(() => {
+    function requestClose(event: MessageEvent) {
+      if (
+        preview.current?.contentWindow &&
+        event.source === preview.current.contentWindow &&
+        event.data === 'plum-steps:close-preview'
+      )
+        close();
+    }
+    window.addEventListener('message', requestClose);
+    return () => window.removeEventListener('message', requestClose);
+  }, [close]);
   const t = say(lang);
   useEffect(() => {
     let active = true;
@@ -162,6 +175,7 @@ export function Preview({
     <Dialog title={t('Preview', '미리 보기')} lang={lang} close={close} kind="preview-dialog">
       {src ? (
         <iframe
+          ref={preview}
           sandbox="allow-scripts allow-modals"
           srcDoc={src}
           title={t('Guide preview', '가이드 미리 보기')}
@@ -190,8 +204,8 @@ export function ExportDialog({
       FileCode2,
       t('Interactive HTML', '클릭형 HTML'),
       t(
-        'One offline file. Open it here again to edit, or print it as a PDF.',
-        '파일 하나로 재생해요. 여기서 다시 편집하거나 열어서 PDF로 인쇄할 수 있어요.',
+        'Open offline, edit again or print as a PDF.',
+        '오프라인에서 열고 다시 편집하거나 PDF로 인쇄할 수 있어요.',
       ),
     ],
     [
@@ -199,7 +213,7 @@ export function ExportDialog({
       FileArchive,
       t('Markdown + images', 'Markdown + 이미지'),
       t(
-        'A ZIP with a README and numbered PNGs for your docs.',
+        'Get a README and numbered PNGs in one ZIP.',
         'README와 번호가 표시된 PNG를 ZIP으로 묶어요.',
       ),
     ],
@@ -208,8 +222,8 @@ export function ExportDialog({
       FileImage,
       t('Animated GIF', '움직이는 GIF'),
       t(
-        'Loop the screenshots, markers and short titles. Long titles are shortened.',
-        '화면과 클릭 위치, 제목을 반복해요. 긴 제목은 줄여서 표시해요.',
+        'Loop the steps and markers. Long titles are shortened.',
+        '화면과 번호를 반복 재생해요. 긴 제목은 짧게 표시돼요.',
       ),
     ],
   ] as const;
@@ -225,6 +239,7 @@ export function ExportDialog({
     }
   }
   const busy = progress !== null;
+  const extension = format === 'markdown' ? 'ZIP' : format.toUpperCase();
   return (
     <Dialog title={t('Export guide', '가이드 내보내기')} lang={lang} close={close} busy={busy}>
       <div className="modal-body">
@@ -283,7 +298,7 @@ export function ExportDialog({
         ) : (
           <button className="primary wide" onClick={run}>
             <ArrowDownToLine />
-            {t('Download', '다운로드')} {format === 'markdown' ? 'ZIP' : format.toUpperCase()}
+            {t('Download ' + extension, extension + ' 다운로드')}
           </button>
         )}
       </div>
@@ -299,8 +314,8 @@ export function Help({ lang, close, load }: { load: () => void } & Common) {
           <h3>{t('Start with your screens', '화면 가져오기')}</h3>
           <p>
             {t(
-              'Drop images or a short recording into the editor. You can also paste a screenshot. The first import replaces the example. Later imports add steps.',
-              '스크린샷이나 짧은 녹화를 끌어오거나 이미지를 붙여넣으세요. 첫 자료는 예제를 대체하고 이후에는 단계가 추가됩니다.',
+              'Drop images or a short recording into the editor. You can also paste a screenshot. Use Add to append steps, or New guide to start over.',
+              '녹화 파일이나 스크린샷을 끌어오세요. 이미지 붙여넣기도 됩니다. 편집 중에는 아래의 추가 버튼으로 장면을 더할 수 있어요.',
             )}
           </p>
         </section>

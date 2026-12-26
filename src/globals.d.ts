@@ -23,3 +23,5 @@ declare module 'gifenc' {
 declare const __PLAYER__: string;
 declare const __PLAYER_CSS__: string;
 declare const __VERSION__: string;
+declare const __LATIN_CSS__: string;
+declare const __HANGUL_CSS__: string;

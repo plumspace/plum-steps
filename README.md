@@ -4,16 +4,16 @@ Turn a screen recording into a clickable guide you can send as **one HTML file**
 
 **[Open the editor](https://plumspace.github.io/plum-steps/)** · [Try a guide](https://plumspace.github.io/plum-steps/guide.html) · [Download the offline editor](https://github.com/plumspace/plum-steps/releases/latest/download/plum-steps.html) · [한국어](README.ko.md)
 
-[![Plum Steps editing an illustrated travel app tutorial. A numbered target marks the save button.](docs/editor.png)](https://plumspace.github.io/plum-steps/)
+[![The Plum Steps editor with a numbered pointer on a motion study, editable instructions and a four-step filmstrip.](docs/editor.png)](https://plumspace.github.io/plum-steps/)
 
 ## Try it in a minute
 
-1. Open the editor and press **Preview**. Click the numbered markers to walk through the example.
-2. Choose **New guide**. Drop a screen recording or screenshots, paste an image, or record a screen without sound. If you don't have a clip, [download the 8-second example](https://github.com/plumspace/plum-steps/releases/latest/download/vista.webm).
+1. Open the editor. Press Play under the photo, or move through the frames with the arrow keys. Choose **Edit example** and then **Preview** to try the reader.
+2. Choose **Open files** on the start page, or **New guide** in the editor. Drop in a video, paste a screenshot or record a screen without sound. You can also [try the 8-second example](docs/motion.webm).
 3. Review the proposed frames. Remove duplicates or pause the recording to add a missing step. Give each screen an instruction and click the image to set its target.
 4. Drag **Redact** over private details. Check every screen, then **Export → Interactive HTML**. Open that file in a browser to play, zoom or print. Drop it back into the editor to update the guide.
 
-No signup, extension, cloud processing or API key. For offline use, download the editor and open it in a modern browser. To self-host, serve the same HTML file as `index.html`.
+[See the starting screen](docs/start.png). Nothing to sign up for or install. For offline use, download the editor and open it in a modern browser. To self-host, serve the same HTML file as `index.html`.
 
 ## What you get
 
@@ -64,4 +64,4 @@ npm run build
 
 Open `dist/index.html` or run `npm run dev`. The build also creates `dist/plum-steps.mjs`. See [Contributing](CONTRIBUTING.md) for browser tests, project structure and tour generation.
 
-Created by [Plum](https://github.com/plumspace) with OpenAI Codex assistance. The fictional Vista sample uses an original AI-generated travel illustration. [MIT license](LICENSE). Bundled dependency notices are included in the editor.
+Created by [Plum](https://github.com/plumspace) with OpenAI Codex assistance. The example uses Eadweard Muybridge’s [*The Horse in Motion* (1878)](https://www.loc.gov/item/97502309/) from the Library of Congress, Prints and Photographs Division, LC-DIG-ppmsca-06607. The sequence uses the first eleven photographs on the plate. The twelfth shows the horse standing. [MIT license](LICENSE). Bundled dependency notices are included in the editor.

@@ -10,7 +10,15 @@ export type Step = {
   point: Point | null;
   covers: Cover[];
 };
-export const colors = ['#7441df', '#1c62ce', '#087a67', '#c3395c', '#ad5312', '#242332'] as const;
+export const colors = [
+  '#d43711',
+  '#1c62ce',
+  '#087a67',
+  '#c3395c',
+  '#7441df',
+  '#242332',
+  '#ad5312',
+] as const;
 export type Accent = (typeof colors)[number];
 export type Guide = { title: string; accent: Accent; steps: Step[] };
 export type Slide = { title: string; text: string; image: string; point: Point | null };
@@ -95,11 +103,23 @@ export function displayTitle(name: string, lang: Lang, index?: number) {
 }
 
 export function jsonText(value: DocumentData) {
-  return JSON.stringify(value)
+  // 1.0 editors only accept the original six colors. Keep their closest
+  // swatch as a fallback and store the new color as a narrow, optional hint.
+  const serialized =
+    value.accent === '#d43711'
+      ? { ...value, accent: '#ad5312', hotspotColor: value.accent }
+      : value;
+  return JSON.stringify(serialized)
     .replaceAll('<', '\\u003c')
     .replaceAll('>', '\\u003e')
     .replaceAll('&', '\\u0026');
 }
+export function guideColor(
+  data: Pick<DocumentData, 'accent'> & { hotspotColor?: unknown },
+): Accent {
+  return data.accent === '#ad5312' && data.hotspotColor === '#d43711' ? '#d43711' : data.accent;
+}
+
 export const marker = '<script id="plum-guide" type="application/json">';
 
 // Parse inert text only. Never inject imported HTML or follow URLs contained in it.
@@ -145,7 +165,7 @@ export function parseDocument(html: string): DocumentData {
   return {
     format: 'plum-steps/1',
     title: field(data.title, MAX_TITLE),
-    accent: data.accent,
+    accent: guideColor(data),
     lang: data.lang,
     slides,
   };

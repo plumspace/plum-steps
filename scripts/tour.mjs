@@ -1,4 +1,4 @@
-// Dogfood the Playwright helper. Only the bundled fictional example is used.
+// Build both tutorials from real interactions using the bundled example.
 import { chromium } from 'playwright';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -7,7 +7,7 @@ import { createGuide } from '../dist/plum-steps.mjs';
 
 const browser = await chromium.launch();
 try {
-  await copyFile('docs/vista.webm', 'dist/vista.webm');
+  await copyFile('docs/motion.webm', 'dist/motion.webm');
   for (const lang of ['en', 'ko']) {
     const t = (a, b) => (lang === 'ko' ? b : a);
     const page = await browser.newPage({
@@ -29,39 +29,32 @@ try {
       await guide.step(page, { title, description, target });
     }
     await page.goto(pathToFileURL(resolve('dist/index.html')).href);
-    await page.locator('.screen').waitFor();
+    await page.locator('.choose').waitFor();
     if ((await page.locator('html').getAttribute('lang')) !== lang)
       await page.locator('.lang').click();
-    await page.locator('.field input').evaluate(
-      (el, expected) => {
-        if (el.value !== expected) throw Error('Wrong language');
-      },
-      t('Save the trip', '여행지 저장하기'),
+    await step(
+      '.choose',
+      t('Open your recording', '녹화 파일을 여세요'),
+      t(
+        'Choose a video up to five minutes long, or drop screenshots here. You can also try the example below the photo.',
+        '5분 이내의 영상이나 스크린샷을 선택하세요. 파일이 없다면 사진 아래에서 예제를 열어 보세요.',
+      ),
     );
     if (process.argv.includes('--screenshots')) {
+      await page.screenshot({ path: t('docs/start.png', 'docs/start-ko.png') });
+      await page.locator('.try-sample').click();
+      await page.locator('.screen').waitFor();
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+        await Promise.all(Array.from(document.images, (i) => i.decode()));
+      });
       await page.screenshot({ path: t('docs/editor.png', 'docs/editor-ko.png') });
+      await page.locator('.bar h1 button').click();
     }
-    await step(
-      '.main-actions .new',
-      t('Start a new guide', '새 가이드 시작하기'),
-      t(
-        'Select New guide to replace the example with your own recording.',
-        '새 가이드를 선택하면 예제 대신 내 녹화 파일로 시작할 수 있어요.',
-      ),
-    );
-    await page.locator('.main-actions .new').click();
-    await step(
-      '.picker',
-      t('Choose a screen recording', '화면 녹화 파일 선택하기'),
-      t(
-        'Pick a video of up to five minutes. You can also start from screenshots.',
-        '5분 이내의 영상을 선택하세요. 스크린샷 여러 장으로 시작해도 됩니다.',
-      ),
-    );
-    await page.locator('input[data-import]').setInputFiles('docs/vista.webm');
+    await page.locator('input[data-import]').setInputFiles('docs/motion.webm');
     await page.locator('.film button').nth(3).waitFor();
     if ((await page.locator('.film button').count()) !== 4)
-      throw Error('The Vista demo should contain four distinct screens');
+      throw Error('The motion example should contain four distinct screens');
     await step(
       '.video-dialog .primary',
       t('Review the detected screens', '자동으로 찾은 장면 확인하기'),
@@ -74,19 +67,33 @@ try {
     await page.locator('.video-dialog').waitFor({ state: 'detached' });
     await page
       .getByLabel(t('Guide title', '가이드 제목'))
-      .fill(t('Save a trip in Vista', '비스타에서 여행지 저장하기'));
-    await page.locator('.field input').fill(t('Save the trip', '여행지 저장하기'));
+      .fill(t('The Horse in Motion', '달리는 말은 언제 네 발을 모두 뗄까?'));
+    await step(
+      '.step-title',
+      t('Name the first step', '제목을 입력하세요'),
+      t(
+        'Click the large title and type. Press Enter to move on to the instruction.',
+        '오른쪽 제목을 눌러 첫 단계를 적으세요. Enter를 누르면 아래 설명으로 이동합니다.',
+      ),
+    );
+    await page.locator('.step-title').fill(t('Look at the second frame', '두 번째 사진을 보세요'));
+    await page.locator('.step-title').press('Enter');
     await page
-      .locator('textarea')
-      .fill(t('Click Save on the Dolomites page.', '돌로미티 페이지에서 저장을 누르세요.'));
-    await page.locator('textarea').blur();
+      .locator('.step-description')
+      .fill(
+        t(
+          'Can you spot the gap between the hooves and the shadows?',
+          '발굽과 그 아래 그림자 사이에 틈이 보이나요?',
+        ),
+      );
+    await page.locator('.step-description').blur();
     const r = await page.locator('.screen').boundingBox();
-    const action = { x: r.x + r.width * 0.844, y: r.y + r.height * 0.767 };
+    const action = { x: r.x + r.width * 0.379, y: r.y + r.height * 0.238 };
     await guide.step(page, {
       title: t('Mark where to click', '클릭할 위치 표시하기'),
       description: t(
-        'Write the title and instruction, then click the image to add a hotspot. Here we want the heart inside Save.',
-        '제목과 설명을 적고 이미지에서 클릭할 위치를 누르세요. 여기에서는 저장 버튼의 하트를 표시합니다.',
+        'Click the image to place the number. Drag to adjust it, or use the arrow keys for precision.',
+        '이미지를 누른 자리에 번호가 생깁니다. 드래그하거나 방향키로 조금씩 옮길 수 있어요.',
       ),
       target: await targetAt(page, action),
     });
@@ -95,25 +102,24 @@ try {
       '.toolbox button:nth-child(2)',
       t('Cover private details', '민감한 정보 가리기'),
       t(
-        'Choose Redact and drag across the detail to hide. We will cover the profile circle in the top right.',
-        '가리기를 선택하고 숨길 영역을 드래그하세요. 예시에서는 오른쪽 위 프로필을 가립니다.',
+        'Drag a rectangle over anything you want to remove. Here we will cover a small number in the photo.',
+        '가리기를 누르고 숨길 영역을 드래그하세요. 여기서는 예시로 사진 위쪽의 숫자를 가려 볼게요.',
       ),
     );
     await page.locator('.toolbox button:nth-child(2)').click();
-    await page.mouse.move(r.x + r.width * 0.899, r.y + r.height * 0.015);
+    await page.mouse.move(r.x + r.width * 0.84, r.y + r.height * 0.093);
     await page.mouse.down();
-    await page.mouse.move(r.x + r.width * 0.979, r.y + r.height * 0.123, { steps: 8 });
+    await page.mouse.move(r.x + r.width * 0.954, r.y + r.height * 0.145, { steps: 8 });
     await page.mouse.up();
     await step(
-      '.redactions button:last-of-type',
-      t('Apply the cover to matching layouts', '같은 위치를 한 번에 가리기'),
+      '.redactions button:first-of-type',
+      t('Check the cover', '가린 영역을 확인하세요'),
       t(
-        'Copy the cover to all steps when the same private field stays in place. Always inspect each screen before sharing.',
-        '같은 자리에 있는 정보라면 모든 단계에 복사할 수 있어요. 위치가 맞는지 한 장씩 확인하세요.',
+        'Use Remove last cover to try again. If a private field stays in the same place on all screens, apply the cover to all steps.',
+        '방금 그린 영역은 이 버튼으로 지울 수 있어요. 같은 정보가 매번 같은 위치에 나온다면 전체에 적용하세요.',
       ),
     );
-    await page.locator('.redactions button:last-of-type').click();
-    await page.locator('.toast button').click();
+    await page.locator('.redactions button:first-of-type').click();
     await page.locator('.toolbox button:first-child').click();
     await step(
       '.main-actions .secondary',
@@ -123,6 +129,9 @@ try {
         '나머지 단계도 편집한 후 미리 보기를 누르세요. 받는 사람과 같은 화면을 볼 수 있어요.',
       ),
     );
+    await page.locator('.main-actions .secondary').click();
+    await page.frameLocator('iframe').locator('#photo').waitFor();
+    await page.locator('.modal-head button').click();
     await step(
       '.main-actions .primary',
       t('Export', '내보내기'),

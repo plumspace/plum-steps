@@ -64,3 +64,16 @@ test('safe portable filenames', () => {
   assert.equal(fileName('가이드 #1/..'), '가이드-1');
   assert.equal(fileName('../../CON'), 'plum-guide');
 });
+test('new guides retain a recognized swatch in old editors', () => {
+  const serialized = JSON.parse(jsonText({ ...doc, accent: '#d43711' }));
+  assert.equal(serialized.accent, '#ad5312');
+  assert.equal(parseDocument(asHtml(doc)).accent, '#d43711');
+  for (const accent of colors.slice(1)) {
+    const earlier = { ...doc, accent };
+    assert.deepEqual(parseDocument(asHtml(earlier)), earlier);
+  }
+  assert.equal(
+    parseDocument(asHtml({ ...serialized, hotspotColor: 'anything' })).accent,
+    '#ad5312',
+  );
+});

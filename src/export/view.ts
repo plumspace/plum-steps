@@ -1,9 +1,9 @@
-import { displayTitle, type DocumentData } from '../core.ts';
+import { displayTitle, guideColor, type DocumentData } from '../core.ts';
 
 // This small player also runs in a file:// tab, completely separate from React.
 const doc: DocumentData = JSON.parse(document.getElementById('plum-guide')!.textContent!);
 const t = (en: string, ko: string) => (doc.lang === 'ko' ? ko : en);
-document.documentElement.style.setProperty('--ink', doc.accent);
+document.documentElement.style.setProperty('--ink', guideColor(doc));
 const get = (id: string) => document.getElementById(id)!;
 const next = get('next') as HTMLButtonElement;
 const prev = get('prev') as HTMLButtonElement;
@@ -14,13 +14,21 @@ let clock = 0;
 const title = displayTitle(doc.title, doc.lang);
 document.title = title;
 get('title').textContent = title;
-get('print').textContent = t('Print / PDF', '인쇄 / PDF');
+function label(button: HTMLElement, text: string) {
+  button.querySelector('span')!.textContent = text;
+  button.setAttribute('aria-label', text);
+}
+const two = (n: number) => String(n).padStart(2, '0');
+label(get('print'), t('Print / PDF', '인쇄 / PDF'));
+get('steps').setAttribute('aria-label', t('Guide steps', '전체 단계'));
+get('total').textContent = two(slides.length);
 const dialog = get('inspect') as HTMLDialogElement;
 const full = get('full') as HTMLImageElement;
-get('zoom').textContent = t('Zoom', '확대');
+label(get('zoom'), t('Zoom', '확대'));
 get('zoom').onclick = async () => {
   const s = slides[current];
   stop();
+  full.style.width = '';
   full.src = s.image;
   full.alt = displayTitle(s.title, doc.lang, current);
   dialog.setAttribute('aria-label', full.alt);
@@ -30,12 +38,15 @@ get('zoom').onclick = async () => {
   } catch {
     return;
   }
+  if (!dialog.open) return;
+  const shown = get('photo').getBoundingClientRect();
+  full.style.width = Math.max(full.naturalWidth, Math.round(shown.width * 1.75)) + 'px';
   const pan = get('pan');
   const point = s.point ?? { x: 0.5, y: 0.5 };
   pan.scrollLeft = point.x * full.width - pan.clientWidth / 2;
   pan.scrollTop = point.y * full.height - pan.clientHeight / 2;
 };
-get('close').textContent = t('Close', '닫기');
+label(get('close'), t('Close', '닫기'));
 get('close').onclick = () => dialog.close();
 get('print').onclick = async () => {
   preparePrint();
@@ -43,12 +54,13 @@ get('print').onclick = async () => {
   await Promise.allSettled(pictures.map((pic) => pic.decode()));
   window.print();
 };
-prev.textContent = t('Back', '이전');
+label(prev, t('Back', '이전'));
 const nav = get('steps');
 const restart = t('Replay', '처음부터');
 const forward = t('Next', '다음');
 function buttonLabel() {
-  play.textContent = clock ? t('Pause', '일시 정지') : t('Play', '자동 재생');
+  label(play, clock ? t('Pause', '일시 정지') : t('Play', '자동 재생'));
+  play.toggleAttribute('data-playing', !!clock);
 }
 function stop() {
   window.clearTimeout(clock);
@@ -59,7 +71,7 @@ function draw() {
   const item = slides[current];
   const title = displayTitle(item.title, doc.lang, current);
   const last = current === slides.length - 1;
-  get('count').textContent = current + 1 + ' / ' + slides.length;
+  get('current').textContent = two(current + 1);
   get('caption').textContent = title;
   get('detail').textContent = item.text;
   get('detail').hidden = !item.text.trim();
@@ -78,16 +90,30 @@ function draw() {
     pin.style.top = item.point.y * 100 + '%';
   }
   prev.disabled = current === 0;
-  next.textContent = last ? restart : forward;
-  next.hidden = play.hidden = prev.hidden = slides.length === 1;
-  if (slides.length === 1) pin.setAttribute('aria-disabled', 'true');
+  label(next, last ? restart : forward);
+  next.toggleAttribute('data-replay', last);
+  get('controls').hidden = nav.hidden = play.hidden = slides.length === 1;
+  if (slides.length === 1) {
+    pin.setAttribute('aria-disabled', 'true');
+    pin.tabIndex = -1;
+  }
   for (const [i, button] of Array.from(nav.children).entries())
-    button.setAttribute('aria-current', String(i === current));
+    button.setAttribute('aria-current', i === current ? 'step' : 'false');
+  keepVisible();
+}
+function keepVisible() {
+  const active = nav.children[current] as HTMLElement;
+  if (!active || nav.hidden) return;
+  if (active.offsetLeft < nav.scrollLeft) nav.scrollLeft = active.offsetLeft;
+  if (active.offsetLeft + active.offsetWidth > nav.scrollLeft + nav.clientWidth)
+    nav.scrollLeft = active.offsetLeft + active.offsetWidth - nav.clientWidth;
 }
 function go(i: number, manual = true) {
   if (manual) stop();
   current = (i + slides.length) % slides.length;
   draw();
+  // Keep the new screenshot in reach after reading a long caption on a phone.
+  if (get('display').getBoundingClientRect().top < 0) window.scrollTo(0, 0);
 }
 function tick() {
   const delay = Math.max(
@@ -116,11 +142,27 @@ play.onclick = () => {
 };
 document.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey || dialog.open) return;
-  if (e.key === 'ArrowLeft' && current > 0) go(current - 1);
-  if (e.key === 'ArrowRight') go(current + 1);
-  if (e.key === 'Home') go(0);
-  if (e.key === 'End') go(slides.length - 1);
-  if (e.key === 'Escape') stop();
+  if (e.key === 'ArrowLeft' && current > 0) {
+    e.preventDefault();
+    go(current - 1);
+  }
+  if (e.key === 'ArrowRight') {
+    e.preventDefault();
+    go(current + 1);
+  }
+  if (e.key === 'Home') {
+    e.preventDefault();
+    go(0);
+  }
+  if (e.key === 'End') {
+    e.preventDefault();
+    go(slides.length - 1);
+  }
+  if (e.key === 'Escape') {
+    if (clock) stop();
+    else if (location.href === 'about:srcdoc' && window.parent !== window)
+      window.parent.postMessage('plum-steps:close-preview', '*');
+  }
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) stop();
@@ -129,8 +171,13 @@ for (const [i, s] of slides.entries()) {
   const stepTitle = displayTitle(s.title, doc.lang, i);
   const button = document.createElement('button');
   button.onclick = () => go(i);
-  button.title = i + 1 + '. ' + stepTitle;
-  button.setAttribute('aria-label', button.title);
+  button.title = two(i + 1) + ' ' + stepTitle;
+
+  const number = document.createElement('b');
+  number.textContent = two(i + 1);
+  const name = document.createElement('span');
+  name.textContent = stepTitle;
+  button.append(number, ' ', name);
   nav.append(button);
 }
 // Build the long form only when printing, so normal playback decodes one slide.
@@ -161,6 +208,7 @@ function preparePrint() {
     pages.append(section);
   }
 }
+window.addEventListener('resize', keepVisible);
 window.addEventListener('beforeprint', preparePrint);
 window.addEventListener('afterprint', () => get('pages').replaceChildren());
 draw();

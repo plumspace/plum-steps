@@ -1,32 +1,32 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState, useRef, useLayoutEffect } from 'react';
 import {
-  ImagePlus,
-  ArrowDown,
-  ArrowUp,
-  CircleHelp,
-  Copy,
-  EyeOff,
-  GripVertical,
-  Languages,
-  Layers,
-  LockKeyhole,
   Plus,
-  RotateCcw,
   Trash2,
-  X,
+  ArrowLeft,
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  ImagePlus,
+  RotateCcw,
+  Layers,
+  MoreHorizontal,
+  ChevronDown,
+  PencilLine,
 } from 'lucide-react';
 import {
   displayTitle,
   MAX_STEPS,
-  MAX_TEXT,
   MAX_TITLE,
-  type Accent,
-  type Guide,
+  MAX_TEXT,
   type Lang,
   type Step,
+  type Guide,
+  type Accent,
 } from './core.ts';
-import { Icon, Palette, project, say } from './ui.tsx';
 import { Overlay, type Mode } from './Stage.tsx';
+import { Icon, Palette, say } from './ui.tsx';
+import { two } from './Start.tsx';
 
 type RailProps = {
   guide: Guide;
@@ -34,32 +34,36 @@ type RailProps = {
   index: number;
   select: (i: number) => void;
   add: () => void;
-  move: (a: number, b: number) => void;
-  language: () => void;
-  help: () => void;
+  move: (from: number, to: number) => void;
 };
-export function Rail({ guide, lang, index, select, add, move, language, help }: RailProps) {
+export function Rail({ guide, lang, index, select, add, move }: RailProps) {
   const selected = useRef<HTMLButtonElement>(null);
-  const t = say(lang);
   const drag = useRef<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
-  useEffect(() => {
-    selected.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }, [index, guide.steps.length]);
+  const t = say(lang);
+  useLayoutEffect(() => {
+    const el = selected.current;
+    const area = el?.parentElement;
+    if (!el || !area) return;
+    const reveal = () => {
+      if (el.offsetLeft - 4 < area.scrollLeft) area.scrollLeft = el.offsetLeft - 8;
+      else if (el.offsetLeft + el.offsetWidth + 4 > area.scrollLeft + area.clientWidth)
+        area.scrollLeft = el.offsetLeft + el.offsetWidth - area.clientWidth + 8;
+    };
+    reveal();
+    // A resize may change both the strip and the thumbnail width.
+    const observer = new ResizeObserver(reveal);
+    observer.observe(area);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [guide.steps[index].id, index, guide.steps.length]);
   return (
-    <aside className="rail" aria-label={t('Guide steps', '가이드 단계')}>
-      <div className="rail-head row">
-        <h2>
-          {t('Steps', '단계')} <span>{guide.steps.length}</span>
-        </h2>
-        <Icon label={t('Add steps', '단계 추가')} onClick={add}>
-          <Plus />
-        </Icon>
-      </div>
+    <section className="rail" aria-label={t('Steps', '단계')}>
       <div className="strip">
         {guide.steps.map((s, i) => (
           <button
             key={s.id}
+            title={displayTitle(s.title, lang, i)}
             className={'thumb' + (index === i ? ' selected' : '') + (over === i ? ' over' : '')}
             ref={i === index ? selected : null}
             aria-current={i === index ? 'step' : undefined}
@@ -109,53 +113,40 @@ export function Rail({ guide, lang, index, select, add, move, language, help }: 
               </span>
             </span>
             <span className="thumb-title">
-              <b>{i + 1}</b>
+              <b>{two(i + 1)}</b>
               <span>{displayTitle(s.title, lang, i)}</span>
-              <GripVertical size={15} />
             </span>
           </button>
         ))}
-        <button className="more-steps" onClick={add}>
-          <Plus />
-          {t('Add steps', '단계 추가')}
-        </button>
-      </div>
-      <div className="rail-foot">
-        <button className="lang" title={t('Switch to Korean', '영어로 전환')} onClick={language}>
-          <Languages />
-          {t('한국어', 'English')}
-        </button>
-        <a
-          className="icon"
-          title="GitHub"
-          aria-label="GitHub"
-          href={project}
-          target="_blank"
-          rel="noreferrer"
+
+        <button
+          className="more-steps"
+          disabled={guide.steps.length >= MAX_STEPS}
+          onClick={add}
+          aria-label={t('Add steps', '단계 추가')}
+          title={t('Add steps', '단계 추가')}
         >
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.3c-3.3.7-4-1.4-4-1.4-.6-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.3 1.8 1.3 1.1 1.9 2.8 1.4 3.5 1.1.1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.3-3.3-.1-.3-.6-1.6.1-3.3 0 0 1-.3 3.4 1.3a12 12 0 0 1 6 0c2.3-1.6 3.3-1.3 3.3-1.3.7 1.7.2 3 .1 3.3.8.9 1.3 2 1.3 3.3 0 4.6-2.8 5.6-5.5 5.9.5.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6A12 12 0 0 0 12 .3Z" />
-          </svg>
-        </a>
-        <Icon label={t('Help', '도움말')} onClick={help}>
-          <CircleHelp />
-        </Icon>
+          <Plus />
+          <span>{t('Add', '추가')}</span>
+        </button>
       </div>
-    </aside>
+    </section>
   );
 }
-type InspectorProps = {
+
+type Props = {
   lang: Lang;
   guide: Guide;
   index: number;
   mode: Mode;
-  change: (p: Partial<Step>, key?: string) => void;
-  color: (value: Accent) => void;
+  select: (i: number) => void;
+  change: (patch: Partial<Step>, key?: string) => void;
+  color: (c: Accent) => void;
   copy: () => void;
   remove: () => void;
   replace: () => void;
-  move: (from: number, to: number) => void;
   all: () => void;
+  move: (from: number, to: number) => void;
 };
 export function Inspector({
   lang,
@@ -163,145 +154,225 @@ export function Inspector({
   index,
   mode,
   change,
+  select,
   color,
   copy,
   remove,
-  replace,
   move,
   all,
-}: InspectorProps) {
-  const s = guide.steps[index];
+  replace,
+}: Props) {
   const t = say(lang);
+  const s = guide.steps[index];
   const total = guide.steps.length;
+  const [panel, setPanel] = useState<'more' | 'dot' | null>(null);
+  const text = useRef<HTMLTextAreaElement>(null);
+  const heading = useRef<HTMLTextAreaElement>(null);
+  const shell = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const els = [text.current!, heading.current!];
+    const resize = () => {
+      for (const el of els) {
+        el.style.height = 'auto';
+        el.style.height = el.scrollHeight + 2 + 'px';
+      }
+    };
+    resize();
+    const container = shell.current!;
+    let width = container.clientWidth;
+    let pending = 0;
+    const observer = new ResizeObserver(() => {
+      if (width !== container.clientWidth) {
+        width = container.clientWidth;
+        cancelAnimationFrame(pending);
+        pending = requestAnimationFrame(resize);
+      }
+    });
+    observer.observe(container);
+    document.fonts.ready.then(resize);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(pending);
+    };
+  }, [s.id, s.title, s.text, lang]);
+  useEffect(() => setPanel(null), [index, mode, s.id]);
+  useLayoutEffect(() => {
+    if (panel) shell.current?.querySelector('.flyout')?.scrollIntoView({ block: 'nearest' });
+  }, [panel]);
+  useEffect(() => {
+    if (!panel) return;
+    function escape(e: KeyboardEvent) {
+      if (e.key === 'Escape') setPanel(null);
+    }
+    function outside(e: Event) {
+      if (!(e.target as HTMLElement).closest?.('.tool-options')) setPanel(null);
+    }
+    window.addEventListener('keydown', escape);
+    window.addEventListener('pointerdown', outside);
+    return () => {
+      window.removeEventListener('keydown', escape);
+      window.removeEventListener('pointerdown', outside);
+    };
+  }, [panel]);
+  const previous = t('Previous step', '이전 단계'),
+    next = t('Next step', '다음 단계');
+  const hasCover = mode === 'cover' || s.covers.length > 0;
   return (
-    <aside className="inspector" aria-label={t('Step settings', '단계 설정')}>
-      <div className="panel-content">
-        <div className="row inspector-head">
-          <h2>{t('Step ' + (index + 1), index + 1 + '단계')}</h2>
+    <section className="inspector" ref={shell} aria-label={t('Step details', '단계 편집')}>
+      <div className="story">
+        <div className="story-head row">
+          <span className="step-index">
+            <b>{two(index + 1)}</b>
+            <i>/</i>
+            {two(total)}
+          </span>
+          <div className="actions">
+            <Icon label={previous} onClick={() => select(index - 1)} disabled={index === 0}>
+              <ChevronLeft />
+            </Icon>
+            <Icon label={next} onClick={() => select(index + 1)} disabled={index === total - 1}>
+              <ChevronRight />
+            </Icon>
+          </div>
+        </div>
+        <div className="writing">
+          <label className="field headline">
+            <span>{t('Title', '제목')}</span>
+            <textarea
+              rows={1}
+              maxLength={MAX_TITLE}
+              className="step-title"
+              ref={heading}
+              value={s.title}
+              onChange={(e) => change({ title: e.target.value.replace(/[\r\n]+/g, ' ') }, 'title')}
+              placeholder={t('Add a title', '제목 입력')}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  text.current?.focus();
+                }
+              }}
+            />
+            <PencilLine size={16} aria-hidden="true" />
+          </label>
+          <label className="field description">
+            <span>{t('Description', '설명')}</span>
+            <textarea
+              rows={1}
+              maxLength={MAX_TEXT}
+              className="step-description"
+              ref={text}
+              value={s.text}
+              onChange={(e) => change({ text: e.target.value }, 'text')}
+              placeholder={t('Add an instruction…', '이 단계에서 할 일을 적어 주세요.')}
+            />
+          </label>
+        </div>
+        <div className="options row">
+          <div className="tool-options">
+            <button
+              className="spot-options"
+              aria-expanded={panel === 'dot'}
+              onClick={() => setPanel(panel === 'dot' ? null : 'dot')}
+            >
+              <span />
+              {t('Hotspot', '클릭 표시')}
+              <ChevronDown size={14} />
+            </button>
+            {panel === 'dot' && (
+              <div className="flyout dots">
+                <h2>{t('Guide color', '가이드 전체 색상')}</h2>
+                <Palette
+                  lang={lang}
+                  value={guide.accent}
+                  change={(a) => {
+                    color(a);
+                    setPanel(null);
+                  }}
+                />
+                <button
+                  onClick={() => {
+                    change({ point: s.point ? null : { x: 0.5, y: 0.5 } });
+                    setPanel(null);
+                  }}
+                >
+                  {s.point ? t('Remove hotspot', '표시 지우기') : t('Add hotspot', '표시 추가')}
+                </button>
+              </div>
+            )}
+          </div>
           <div className="actions">
             <Icon
               label={t('Duplicate step', '단계 복제')}
               disabled={total >= MAX_STEPS}
               onClick={copy}
             >
-              <Copy />
+              <Copy size={17} />
             </Icon>
-            <Icon label={t('Delete step', '단계 삭제')} className="danger" onClick={remove}>
-              <Trash2 />
+            <Icon className="danger" label={t('Delete step', '단계 삭제')} onClick={remove}>
+              <Trash2 size={17} />
             </Icon>
+            <div className="tool-options">
+              <Icon
+                label={t('Step options', '단계 설정')}
+                aria-expanded={panel === 'more'}
+                onClick={() => setPanel(panel === 'more' ? null : 'more')}
+              >
+                <MoreHorizontal />
+              </Icon>
+              {panel === 'more' && (
+                <div className="flyout edit-menu">
+                  <button
+                    onClick={() => {
+                      replace();
+                      setPanel(null);
+                    }}
+                  >
+                    <ImagePlus />
+                    {t('Replace image', '이미지 교체')}
+                  </button>
+                  <button disabled={!index} onClick={() => move(index, index - 1)}>
+                    <ArrowLeft />
+                    {t('Move earlier', '앞으로 이동')}
+                  </button>
+                  <button disabled={index + 1 === total} onClick={() => move(index, index + 1)}>
+                    <ArrowRight />
+                    {t('Move later', '뒤로 이동')}
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
-        <label className="field">
-          {t('Title', '제목')}
-          <input
-            type="text"
-            value={s.title}
-            maxLength={MAX_TITLE}
-            onChange={(e) => change({ title: e.target.value }, 'title')}
-            placeholder={t('What should they do?', '무엇을 해야 하나요?')}
-          />
-        </label>
-        <label className="field">
-          {t('Description', '설명')}
-          <textarea
-            value={s.text}
-            maxLength={MAX_TEXT}
-            rows={4}
-            placeholder={t('Add a short instruction…', '따라 할 방법을 적어 주세요…')}
-            onChange={(e) => change({ text: e.target.value }, 'text')}
-          />
-          {s.text.length > 500 && (
-            <small>
-              {s.text.length}/{MAX_TEXT}
-            </small>
-          )}
-        </label>
-        <div className="group">
-          <div className="row">
-            <h3>{t('Hotspot', '클릭 위치')}</h3>
-            {s.point ? (
-              <button className="link" onClick={() => change({ point: null })}>
-                <X size={13} />
-                {t('Remove', '지우기')}
-              </button>
-            ) : (
-              <button className="link" onClick={() => change({ point: { x: 0.5, y: 0.5 } })}>
-                <Plus size={14} />
-                {t('Add', '추가')}
-              </button>
-            )}
-          </div>
-          <Palette lang={lang} value={guide.accent} change={color} />
-          <small>{t('Color applies to all steps.', '모든 단계에 같은 색이 적용돼요.')}</small>
-        </div>
-        {(s.covers.length > 0 || mode === 'cover') && (
-          <div className="group redactions">
-            <h3>
-              <EyeOff size={16} /> {t('Redactions', '가린 영역')} ({s.covers.length})
-            </h3>
-            {!s.covers.length ? (
-              <small>
-                {t(
-                  'Drag on the image to cover private information.',
-                  '이미지 위를 드래그해 민감한 정보를 가리세요.',
-                )}
-              </small>
-            ) : (
+        {hasCover && (
+          <div className="redactions">
+            <h2>
+              {t('Redactions', '가린 영역')} <span>{s.covers.length}</span>
+            </h2>
+            {s.covers.length > 0 ? (
               <>
-                <button
-                  className="secondary wide"
-                  onClick={() => change({ covers: s.covers.slice(0, -1) })}
-                >
-                  <RotateCcw />
-                  {t('Remove last cover', '마지막 영역 지우기')}
-                </button>
-                <button className="secondary wide" disabled={total === 1} onClick={all}>
-                  <Layers />
-                  {t('Apply covers to all', '전체에 똑같이 가리기')}
-                </button>
+                <div className="actions">
+                  <button onClick={() => change({ covers: s.covers.slice(0, -1) })}>
+                    <RotateCcw size={14} />
+                    {t('Remove last cover', '마지막 영역 지우기')}
+                  </button>
+                  <button disabled={total === 1} onClick={all}>
+                    <Layers size={14} />
+                    {t('Apply covers to all', '전체에 적용')}
+                  </button>
+                </div>
                 <small>
-                  {t(
-                    'Check placement on screens with different layouts.',
-                    '화면마다 위치가 맞는지 확인하세요.',
-                  )}
+                  {t('Check the position on each screen.', '화면마다 위치가 맞는지 확인하세요.')}
                 </small>
               </>
+            ) : (
+              <small>
+                {t('Drag over the area to hide it.', '이미지에서 가릴 부분을 드래그하세요.')}
+              </small>
             )}
           </div>
         )}
-        <div className="group row move">
-          <h3>{t('Reorder', '순서 변경')}</h3>
-          <div className="actions">
-            <Icon
-              label={t('Move earlier', '앞으로 이동')}
-              disabled={index === 0}
-              onClick={() => move(index, index - 1)}
-            >
-              <ArrowUp />
-            </Icon>
-            <Icon
-              label={t('Move later', '뒤로 이동')}
-              disabled={index === total - 1}
-              onClick={() => move(index, index + 1)}
-            >
-              <ArrowDown />
-            </Icon>
-          </div>
-        </div>
-        <div className="group replace">
-          <button className="plain" onClick={replace}>
-            <ImagePlus />
-            {t('Replace image', '이미지 교체')}
-          </button>
-          <small>
-            {s.image.w} × {s.image.h} px
-          </small>
-        </div>
       </div>
-      <p className="privacy">
-        <LockKeyhole />
-        {t('Processed on your device', '내 기기에서만 처리')}
-      </p>
-    </aside>
+    </section>
   );
 }

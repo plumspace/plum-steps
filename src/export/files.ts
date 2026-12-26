@@ -105,7 +105,7 @@ async function gif(data: DocumentData, delay: number, progress: Progress) {
       ih = Math.round(scale * pic.naturalHeight);
     const x = Math.round((w - iw) / 2),
       y = 26 + Math.round((available - ih) / 2);
-    ctx.fillStyle = '#f3f2f8';
+    ctx.fillStyle = '#f8f8f5';
     ctx.fillRect(0, 0, w, h);
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(pic, x, y, iw, ih);
@@ -114,17 +114,17 @@ async function gif(data: DocumentData, delay: number, progress: Progress) {
     ctx.fillRect(0, h - 64, w, 64);
     ctx.fillStyle = data.accent;
     ctx.fillRect(0, h - 64, (w * (i + 1)) / data.slides.length, 4);
-    ctx.fillStyle = '#201e2a';
+    ctx.fillStyle = '#1c1c19';
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
-    ctx.font = 'bold 23px Inter, system-ui';
+    ctx.font = 'bold 23px Instrument, Pretendard, system-ui';
     const title = displayTitle(s.title, data.lang, i);
     let fit = title;
     while (fit && ctx.measureText(fit + '…').width > w - 150) fit = fit.slice(0, -1);
     ctx.fillText(fit === title ? fit : fit + '…', 26, h - 29);
     ctx.textAlign = 'right';
     ctx.fillStyle = data.accent;
-    ctx.font = '600 20px Inter, system-ui';
+    ctx.font = '600 20px Instrument, Pretendard, system-ui';
     ctx.fillText(i + 1 + ' / ' + data.slides.length, w - 26, h - 29);
     const raw = ctx.getImageData(0, 0, w, h).data;
     const palette = quantize(raw, 256);

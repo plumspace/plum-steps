@@ -10,7 +10,7 @@ const movie = resolve('tests/fixtures/changes.webm');
 test('split a VP9 recording and adjust frames manually', async ({ page, browserName }, info) => {
   test.skip(browserName !== 'chromium', 'Requires VP9 playback');
   await page.goto(app);
-  await page.locator('.screen').waitFor();
+  await page.locator('.choose').waitFor();
   await page.locator('input[data-import]').setInputFiles(movie);
   const film = page.locator('.film');
   await expect(film.locator('button')).toHaveCount(4);
@@ -65,9 +65,7 @@ test('screen capture with a generated stream and no real screen access', async (
     });
   });
   await page.goto(app);
-  await page.locator('.screen').waitFor();
-  await page.locator('.main-actions .new').click();
-  await page.locator('dialog .secondary').click();
+  await page.locator('.record-start').click();
   await page.locator('.recording .primary:enabled').waitFor();
   await page.waitForTimeout(2400);
   await page.locator('.recording .primary').click();

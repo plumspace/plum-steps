@@ -4,12 +4,12 @@
 
 **[편집기 열기](https://plumspace.github.io/plum-steps/)** · [클릭하면서 배우기](https://plumspace.github.io/plum-steps/guide-ko.html) · [오프라인 편집기 다운로드](https://github.com/plumspace/plum-steps/releases/latest/download/plum-steps.html) · [English](README.md)
 
-[![Plum Steps에서 여행지 저장 방법을 편집하는 화면. 저장 버튼에 클릭할 위치가 표시되어 있습니다.](docs/editor-ko.png)](https://plumspace.github.io/plum-steps/)
+[![달리는 말의 연속사진 위에 클릭할 지점을 표시한 편집 화면. 오른쪽에 설명이, 아래에는 네 단계가 보입니다.](docs/editor-ko.png)](https://plumspace.github.io/plum-steps/)
 
 ## 처음 써 보기
 
-1. **미리 보기**를 열고 화면의 숫자를 차례로 눌러 보세요. 영어 화면이라면 왼쪽 단계 목록 아래에서 **한국어**를 선택하세요.
-2. **새 가이드**를 눌러 녹화 파일이나 스크린샷을 가져오세요. 이미지 붙여넣기와 무음 화면 녹화도 됩니다. 준비된 파일이 없다면 [8초짜리 예제 영상](https://github.com/plumspace/plum-steps/releases/latest/download/vista.webm)을 써 보세요.
+1. [첫 화면](docs/start-ko.png)에서 사진 아래 재생 버튼을 눌러 보세요. **예제 편집하기 → 미리 보기**로 들어가면 다른 사람이 받을 화면이 열립니다. 언어는 첫 화면 오른쪽 위에서 바꿀 수 있어요.
+2. 첫 화면에서는 **파일 열기**, 편집기에서는 **새 가이드**를 눌러 녹화 파일이나 스크린샷을 가져오세요. 이미지를 붙여넣거나 소리 없이 화면을 녹화할 수도 있어요. 준비된 파일이 없다면 [8초짜리 예제 영상](docs/motion.webm)을 써 보세요.
 3. 자동으로 찾은 장면 중 필요 없는 것은 빼고 빠진 장면은 영상을 멈춰 추가하세요. 단계별로 제목과 설명을 적은 뒤 화면에서 클릭할 곳을 누르세요.
 4. **가리기**를 선택하고 숨길 정보를 드래그하세요. 모든 단계를 확인한 뒤 **내보내기 → 클릭형 HTML**로 저장하세요. 저장한 파일을 브라우저에서 열면 직접 따라 해 보고 확대하거나 인쇄할 수 있어요.
 
@@ -48,4 +48,4 @@ npm run build
 
 `dist/index.html`을 열면 됩니다. [개발 및 테스트 안내](CONTRIBUTING.md) · [파일 형식과 처리 방식](docs/format.md)
 
-[Plum](https://github.com/plumspace)이 OpenAI Codex의 도움을 받아 만들었습니다. 가상의 여행 서비스 Vista 예제에는 이 프로젝트를 위해 AI로 생성한 일러스트를 사용했습니다. [MIT 라이선스](LICENSE).
+[Plum](https://github.com/plumspace)이 OpenAI Codex의 도움을 받아 만들었습니다. 예제 사진은 미국 의회도서관이 소장한 에드워드 머이브리지의 [*The Horse in Motion* (1878)](https://www.loc.gov/item/97502309/)입니다. 첫 화면에서는 말이 서 있는 마지막 사진을 제외하고 11장을 재생합니다. [MIT 라이선스](LICENSE).

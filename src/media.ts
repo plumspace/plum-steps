@@ -58,10 +58,20 @@ export function picture(ctx: CanvasRenderingContext2D, lossless = false): Pictur
   return { src, w: ctx.canvas.width, h: ctx.canvas.height };
 }
 
+// Some native pickers (notably WebKit on Windows) leave WebP's MIME type empty.
+function imageType(file: File) {
+  if (file.type && file.type !== 'application/octet-stream') return file.type;
+  if (/\.webp$/i.test(file.name)) return 'image/webp';
+  if (/\.png$/i.test(file.name)) return 'image/png';
+  if (/\.jpe?g$/i.test(file.name)) return 'image/jpeg';
+  return '';
+}
 export async function loadImage(file: File) {
   if (file.size > MAX_IMAGE_BYTES) throw new Error('largeImage');
-  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error('image');
-  const url = URL.createObjectURL(file);
+  const type = imageType(file);
+  if (!type.startsWith('image/')) throw new Error('media');
+  if (!/^image\/(jpeg|png|webp)$/.test(type)) throw new Error('image');
+  const url = URL.createObjectURL(file.type === type ? file : file.slice(0, file.size, type));
   try {
     return snapshot(await image(url));
   } finally {

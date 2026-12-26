@@ -31,7 +31,11 @@ The header `<script id="plum-guide" type="application/json">` precedes a JSON ob
 }
 ```
 
-The shortened image is illustrative. Use a real PNG, JPEG or WebP data URL. Coordinates range from 0 to 1 relative to the image, measured from the upper left. A slide may have a null point. The limit is 48 slides, 96 MiB of HTML, 90 UTF-16 code units per title, 600 per description and one of the six colors in `src/core.ts`. Very large guides can exhaust device memory before reaching these limits. A static site with a policy that blocks inline JavaScript cannot run the viewer without additional configuration.
+The shortened image is illustrative. Use a real PNG, JPEG or WebP data URL. Coordinates range from 0 to 1 relative to the image, measured from the upper left. A slide may have a null point. The limit is 48 slides, 96 MiB of HTML, 90 UTF-16 code units per title, 600 per description and an allowed color in `src/core.ts`. The original six values for `accent` remain valid. For vermilion, the writer stores `"accent": "#ad5312"` and `"hotspotColor": "#d43711"` together. A 1.0 editor reads the fallback ochre. Other `hotspotColor` values are ignored. Very large guides can exhaust device memory before reaching these limits. A static site with a policy that blocks inline JavaScript cannot run the viewer without additional configuration.
+
+## Offline typography
+
+The editor includes Instrument Sans and two Korean subsets of Pretendard. English guides without Hangul omit the Korean fonts. Other glyphs use system fallbacks. For the exact font license notices see the embedded CSS in each file.
 
 ## Sampling
 

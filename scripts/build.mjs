@@ -3,15 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 
 const { version } = JSON.parse(await readFile('package.json', 'utf8'));
-const deps = [
-  'react',
-  'react-dom',
-  'scheduler',
-  'lucide-react',
-  '@fontsource-variable/inter',
-  'fflate',
-  'gifenc',
-];
+const deps = ['react', 'react-dom', 'scheduler', 'lucide-react', 'fflate', 'gifenc'];
 const notices = (
   await Promise.all(
     deps.map(async (id) => {
@@ -43,6 +35,17 @@ async function bundle(path, define = {}) {
   if (result.outputFiles.length !== 1) throw Error('The offline build must be self-contained');
   return result.outputFiles[0].text;
 }
+// Bundle unmodified local font files and their redistribution notices together.
+async function typeface(css, notice) {
+  const licence = await readFile('node_modules/' + notice, 'utf8');
+  const text = (await bundle(css)) + '\n/*\n' + licence + '\n*/\n';
+  if (/<\/style/i.test(text)) throw new Error('Unexpected closing tag in font');
+  return JSON.stringify(text);
+}
+const typefaces = {
+  __LATIN_CSS__: await typeface('src/latin.css', '@fontsource-variable/instrument-sans/LICENSE'),
+  __HANGUL_CSS__: await typeface('src/hangul.css', 'pretendard/dist/LICENSE.txt'),
+};
 const [player, style, main, adaptive] = await Promise.all(
   ['src/export/view.ts', 'src/export/view.css', 'src/styles.css', 'src/responsive.css'].map(
     (path) => bundle(path),
@@ -54,6 +57,7 @@ const js = await bundle('src/main.tsx', {
   __PLAYER__: JSON.stringify(viewer),
   __PLAYER_CSS__: JSON.stringify(style),
   __VERSION__: JSON.stringify(version),
+  ...typefaces,
 });
 if (/<\/script/i.test(js) || /<\/style/i.test(main + adaptive))
   throw Error('Unexpected closing tag');
@@ -64,7 +68,11 @@ const helper = await build({
   platform: 'node',
   target: 'node22',
   bundle: true,
-  define: { __PLAYER__: JSON.stringify(viewer), __PLAYER_CSS__: JSON.stringify(style) },
+  define: {
+    ...typefaces,
+    __PLAYER__: JSON.stringify(viewer),
+    __PLAYER_CSS__: JSON.stringify(style),
+  },
   banner: {
     js:
       '// Plum Steps v' +
@@ -83,7 +91,7 @@ const page = `<!doctype html>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; media-src blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
 <title>Plum Steps</title>
 <meta name="description" content="Turn screen recordings and screenshots into interactive guides, Markdown and GIFs. Runs locally in your browser.">
-<meta name="theme-color" content="#6c39d6">
+<meta name="theme-color" content="#f9f8f4">
 <link rel="icon" href="${icon}">
 <style>${main}\n${adaptive}</style>
 </head><body>
